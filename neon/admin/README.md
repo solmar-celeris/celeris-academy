@@ -1,0 +1,3 @@
+# Ativação do primeiro administrador
+Faça somente em ambiente autorizado após o titular criar uma conta e confirmar o e-mail no Better Auth.
+Conectado como proprietário, confirme o UUID e o e-mail na tabela neon_auth."user", confirme que "emailVerified" é true e que banned não é true. Confirme a identidade institucional do titular; não use um ID enviado por um cliente. Após o primeiro login criar o perfil, execute uma atualização parametrizada em public.profiles para role='admin', limitada ao UUID confirmado, mantendo status active. A operação histórica do Supabase não deve ser reproduzida antes dessa validação. Nenhum cadastro anônimo recebe função administrativa.
