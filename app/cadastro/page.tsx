@@ -3,7 +3,7 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { getSupabase } from "../../lib/supabase";
+import { getAcademy } from "../../lib/neon/academy-client";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -14,6 +14,7 @@ export default function SignupPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [created, setCreated] = useState(false);
+  const [otp,setOtp]=useState("");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,7 +23,7 @@ export default function SignupPage() {
     if (password !== confirmation) { setMessage("As senhas não coincidem."); return; }
 
     setBusy(true);
-    const supabase = await getSupabase();
+    const supabase = await getAcademy();
     if (!supabase) {
       setBusy(false);
       setMessage("Não foi possível conectar à Academy. Tente novamente em instantes.");
@@ -52,9 +53,14 @@ export default function SignupPage() {
     }
 
     setCreated(true);
-    setMessage("Cadastro iniciado! Se a confirmação de e-mail estiver ativada, acesse sua caixa de entrada e confirme o endereço para entrar na Academy.");
+    setMessage("Cadastro iniciado! Confirme seu e-mail com o código recebido.");
   }
 
+  async function verify(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setMessage("");
+    try { const sb=await getAcademy(); if(!sb) throw Error(); const {error}=await sb.auth.verifyEmail(email,otp); if(error) {setMessage(error.message);return;} router.replace("/login"); } catch {setMessage("Não foi possível confirmar o código.");} finally {setBusy(false);}
+  }
+  async function resend(){setBusy(true); try{const sb=await getAcademy();const result=await sb?.auth.sendVerification(email);setMessage(result?.error?"Não foi possível enviar o código.":"Confira sua caixa de entrada.");}finally{setBusy(false);}}
   return (
     <main className="auth-shell">
       <a className="brand auth-brand" href="/"><img className="brand-logo" src="/solmar-celeris-logo.png" alt="Símbolo SolMar Celeris" /><span className="brand-copy"><strong>SOLMAR CELERIS</strong><small>ACADEMY</small></span></a>
@@ -83,10 +89,11 @@ export default function SignupPage() {
             <div className="signup-success-icon">✓</div>
             <strong>Cadastro realizado</strong>
             <p>Seu perfil é criado como aluno. Não é necessária aprovação de tutor para se cadastrar.</p>
-            <Link className="primary-button auth-submit" href="/login">Ir para o login <span>→</span></Link>
+            <form className="auth-form" onSubmit={verify}><label htmlFor="otp">Código de confirmação</label><input id="otp" autoComplete="one-time-code" required value={otp} onChange={e=>setOtp(e.target.value)}/><button className="primary-button" disabled={busy}>Confirmar e-mail</button></form><button className="text-button" onClick={resend} disabled={busy}>Reenviar código</button><Link className="back-link" href="/login">Ir para o login</Link>
           </div>
         )}
         {message && <p className="auth-message" role="status">{message}</p>}
+        {!created&&<button type="button" className="text-button" onClick={()=>{if(email.trim()){setCreated(true);void resend();}else setMessage("Informe seu e-mail para confirmar o cadastro.");}}>Já tenho cadastro, confirmar e-mail</button>}
         <p className="auth-help">Ao criar sua conta, você entra como aluno. O setor de atuação será escolhido na sua área de aprendizagem.</p>
         <Link className="back-link" href="/">← Voltar ao início</Link>
       </section>

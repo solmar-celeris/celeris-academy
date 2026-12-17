@@ -1,29 +1,9 @@
-# Migração Celeris Academy — prévia isolada
-
-Esta branch do GitHub não substitui o login e os portais existentes. A rota /neon-preview permite testar cadastro, login, verificação de e-mail por código, recuperação por código e consulta curricular com o Better Auth gerenciado. O caminho /api/auth é o proxy oficial do SDK. Os dados acadêmicos passam por uma rota do servidor, não pela Data API. A Data API deve permanecer desativada neste desenho.
-
-## Ambiente de testes
-
-- Projeto Neon: icy-night-72114908
-- Branch Neon: migration-supabase (br-muddy-snow-b67r79gw)
-- Banco: neondb
-- Variáveis exclusivamente no servidor: DATABASE_URL (conexão da branch de testes), NEON_AUTH_BASE_URL (URL Auth da mesma branch) e NEON_AUTH_COOKIE_SECRET (segredo aleatório de pelo menos 32 caracteres).
-- Configure as variáveis em .env.local ou no ambiente isolado do Worker; não exponha nem versione valores reais.
-- O domínio de teste deve ser autorizado no Better Auth. Não altere o domínio do site publicado durante esta etapa.
-
-## Contrato de segurança
-
-O servidor valida a sessão do SDK; nunca aceita user_id, role ou status do cliente. Cada consulta executa em uma transação com SET LOCAL ROLE academy_app e set_config('academy.user_id', ID validado, true), seguida de private.sync_own_profile(). O papel não possui login nem BYPASSRLS. A credencial de conexão é privilegiada e deve ficar exclusivamente no servidor; jamais disponibilize SQL arbitrário ao cliente. RLS decide quais registros podem ser retornados. Perfis são alunos por padrão e só ficam ativos após confirmação de e-mail. A sincronização não promove administradores.
-
-## Testes antes da integração
-
-1. npm install; npm run typecheck; npm run build; npm run build:cloudflare.
-2. Rode npm run dev e abra /neon-preview com a configuração de testes.
-3. Cadastre uma conta de testes, confirme o e-mail e faça login; confira as duas trilhas gerais.
-4. Recarregue, saia, teste senha incorreta e recuperação por OTP.
-5. Verifique que POST /api/neon-preview/profile sem sessão ou com origem diferente é negado.
-6. Teste perfis de aluno, tutor e administrador e a visibilidade setorial antes de publicar.
-
-## Pendências
-
-A estrutura inicial do Supabase foi parcialmente reconstruída na branch Neon; não é uma exportação fiel do banco original. Ainda faltam os usuários e registros antigos, avaliações, certificados, mídias, autorização administrativa completa e adaptação das telas /login, /cadastro, /update-password, /portal e /admin. Senhas antigas não são transferíveis diretamente ao Better Auth. Não publique esta branch como substituta da Academy existente. Não há build nem teste de navegador confirmado neste commit.
+# Migração integrada da Academy
+Branch GitHub celeris-academy/neon-migration; Neon migration-supabase (br-muddy-snow-b67r79gw), projeto icy-night-72114908.
+As rotas /login, /cadastro, /update-password, /portal e /admin usam Neon Auth e APIs internas com SQL parametrizado e RLS, preservando os componentes e classes existentes. A Data API permanece desativada. A rota de prévia redireciona para /login.
+## Configuração
+Crie um bucket R2 privado celeris-academy-neon-media; binding ACADEMY_MEDIA. O Worker de validação tem nome distinto do site publicado. Configure DATABASE_URL da branch de testes, NEON_AUTH_BASE_URL da mesma branch e NEON_AUTH_COOKIE_SECRET (aleatório, 32+ caracteres) como secrets do Worker; autorize a origem de teste no Auth. Nunca versione valores reais. Para produção, configurar SMTP próprio, verificar limites/custos e usar credencial de servidor com privilégios mínimos. O app executa SET LOCAL ROLE academy_app e identidade somente derivada da sessão.
+## Testes
+npm install; npm run typecheck; npm run build; npm run build:cloudflare. Verificar cadastro e OTP, login/logout, reset OTP, recarga, ausência de sessão, perfil inativo, aluno/tutor/admin, escolha de setor, criação de conteúdo, upload e reprodução/download privado, exclusão e acesso indevido. O upload aceita até 95 MB por solicitação, observando limites do Worker. Não publique na produção antes de validar.
+## Pendências reais
+O banco Supabase original está inacessível pelo conector: a estrutura de testes foi reconstruída a partir das migrations e interface. Os dados, UUIDs originais e arquivos reais não foram exportados; senhas precisam de redefinição ou novo cadastro. A promoção administrativa histórica deve ser feita apenas após confirmação de identidade no Neon. Matrículas, avaliações, progresso e certificados têm estrutura preliminar e não possuem interface funcional nova neste commit. O R2 exige provisionamento e vinculação; não há migração de objetos executada. Os scripts SQL históricos em supabase/migrations permanecem intactos.
