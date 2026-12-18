@@ -59,9 +59,9 @@ export default function LoginPage() {
           <label htmlFor="password">Senha</label><input id="password" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Digite sua senha" />
           <button className="primary-button auth-submit" type="submit" disabled={busy}>{busy ? "Entrando..." : "Entrar na plataforma"} <span>→</span></button>
         </form>
-        <button className="text-button" type="button" onClick={handleRecovery} disabled={busy}>Esqueci minha senha</button><Link className="text-button" href="/cadastro">Confirmar e-mail</Link>
+        <button className="text-button" type="button" onClick={handleRecovery} disabled={busy}>Esqueci minha senha</button>
         {message && <p className="auth-message" role="status">{message}</p>}
-        <div className="auth-divider" /><p className="auth-help">O cadastro é livre e cria automaticamente uma conta de aluno.</p><Link className="back-link" href="/">← Voltar ao início</Link>
+        <div className="auth-divider" /><p className="auth-help">O cadastro é imediato para alunos. Tutores utilizam o código de acesso.</p><Link className="back-link" href="/">← Voltar ao início</Link>
       </section>
       <footer className="auth-footer">© {new Date().getFullYear()} SOLMAR CELERIS · CELERIS ACADEMY</footer>
     </main>

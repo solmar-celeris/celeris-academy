@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getAcademy } from "../../lib/neon/academy-client";
+import { tutorAccess } from "../../lib/neon/tutor-client";
 
 type Sector={id:string;name:string;description:string};
 type Lesson={id:string;title:string;description:string;content_type:string;content:string;media_path:string|null};
@@ -11,6 +12,8 @@ type Course={id:string;title:string;description:string;course_modules:Module[]};
 
 export default function PortalPage(){
   const router=useRouter();const [client,setClient]=useState<any>(null);const [email,setEmail]=useState("");const [sector,setSector]=useState("");const [sectors,setSectors]=useState<Sector[]>([]);const [generalCourses,setGeneralCourses]=useState<Course[]>([]);const [sectorCourses,setSectorCourses]=useState<Course[]>([]);const [urls,setUrls]=useState<Record<string,string>>({});const [loading,setLoading]=useState(true);const [changing,setChanging]=useState(false);const [message,setMessage]=useState("");
+  const [tutorCode,setTutorCode]=useState("");const [redeeming,setRedeeming]=useState(false);
+  async function activateTutor(){setRedeeming(true);setMessage("");try{const error=await tutorAccess("redeem",tutorCode,email);if(error)setMessage(error);else{setTutorCode("");router.replace("/admin");}}finally{setRedeeming(false);}}
   async function loadTracks(sb:any,sectorId:string){
     const base="id,title,description,course_modules(id,title,description,position,lessons(id,title,description,content_type,content,media_path))";
     const generalRequest=sb.from("courses").select(base).is("sector_id",null).eq("status","published").order("created_at");
@@ -38,5 +41,6 @@ export default function PortalPage(){
       {!sector?<div className="empty-state">As trilhas gerais já estão disponíveis. Selecione seu setor para visualizar também a formação técnica.</div>:<><div className="track-heading"><div><div className="panel-kicker">TRILHAS DO SETOR</div><h2>{sectors.find(s=>s.id===sector)?.name}</h2></div><span>{sectorCourses.length} trilha(s)</span></div>{sectorCourses.length?renderCourses(sectorCourses):<div className="empty-state">Ainda não há trilhas técnicas publicadas para este setor.</div>}</>}
       <div className="track-heading"><div><div className="panel-kicker">EIXO 03 · FORMAÇÃO TRANSVERSAL</div><h2>Gestão e sustentabilidade</h2><p>Competências para apoiar o trabalho integrado e responsável em toda a equipe.</p></div></div>
       {renderCourses(generalCourses.filter(c=>c.title==="Gestão e Sustentabilidade"))}
+      <details className="admin-panel"><summary>Possui um código de tutor?</summary><form className="admin-form" onSubmit={e=>{e.preventDefault();void activateTutor();}}><label htmlFor="existing-tutor-code">Código de acesso do tutor</label><input id="existing-tutor-code" type="password" autoComplete="off" required value={tutorCode} onChange={e=>setTutorCode(e.target.value)}/><button className="primary-button" disabled={redeeming}>Ativar acesso de tutor</button></form></details>
     </section><footer className="academy-footer">CELERIS ACADEMY · CONHECIMENTO EM MOVIMENTO</footer></main>;
 }
